@@ -12,12 +12,19 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
 {
     public static readonly Guid AppEventContext = new("A7C0F8D2-4E91-4B6A-9C3E-1D2F3A4B5C6D");
     private static readonly TimeSpan ProcessCacheTtl = TimeSpan.FromSeconds(5);
+    /// <summary>How often to re-resolve the Windows default endpoint when follow-default is on.</summary>
+    private static readonly TimeSpan DefaultDeviceRefreshInterval = TimeSpan.FromSeconds(2);
 
     private readonly MMDeviceEnumerator _enumerator = new();
     private readonly ILogger<WindowsAudioService>? _logger;
     private readonly ConcurrentDictionary<int, CachedProcessInfo> _processCache = new();
+    private readonly object _deviceGate = new();
     private bool _followDefault;
     private string? _explicitDeviceId;
+    private MMDevice? _cachedDevice;
+    private string? _cachedDeviceId;
+    private DateTimeOffset _nextDefaultRefresh = DateTimeOffset.MinValue;
+    private bool _disposed;
 
     public WindowsAudioService(bool followDefault = true, string? explicitDeviceId = null, ILogger<WindowsAudioService>? logger = null)
     {
@@ -28,21 +35,34 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
 
     public void Configure(bool followDefault, string? explicitDeviceId)
     {
-        _followDefault = followDefault;
-        _explicitDeviceId = explicitDeviceId;
+        lock (_deviceGate)
+        {
+            _followDefault = followDefault;
+            _explicitDeviceId = explicitDeviceId;
+            // Force re-resolve on next use — settings or default device may have changed.
+            InvalidateCachedDevice_NoLock();
+            _nextDefaultRefresh = DateTimeOffset.MinValue;
+        }
     }
 
     public IReadOnlyList<AudioEndpointInfo> GetPlaybackEndpoints()
     {
         var devices = _enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
-        return devices.Select(d => new AudioEndpointInfo(d.ID, d.FriendlyName, IsGoXlr(d.FriendlyName))).ToList();
+        var result = new List<AudioEndpointInfo>(devices.Count);
+        for (var i = 0; i < devices.Count; i++)
+        {
+            using var d = devices[i];
+            result.Add(new AudioEndpointInfo(d.ID, d.FriendlyName, IsGoXlr(d.FriendlyName)));
+        }
+
+        return result;
     }
 
     public AudioEndpointInfo? GetDefaultPlayback()
     {
         try
         {
-            var d = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            using var d = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
             return new AudioEndpointInfo(d.ID, d.FriendlyName, IsGoXlr(d.FriendlyName));
         }
         catch
@@ -57,7 +77,7 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
         MMDevice device;
         try
         {
-            device = ResolveDevice();
+            device = GetActiveDevice();
         }
         catch
         {
@@ -100,7 +120,7 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
 
     public Task SetMasterVolumeAsync(double normalized, CancellationToken ct = default)
     {
-        var device = ResolveDevice();
+        var device = GetActiveDevice();
         device.AudioEndpointVolume.NotificationGuid = AppEventContext;
         device.AudioEndpointVolume.MasterVolumeLevelScalar = (float)Math.Clamp(normalized, 0, 1);
         return Task.CompletedTask;
@@ -108,7 +128,7 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
 
     public Task ToggleMasterMuteAsync(CancellationToken ct = default)
     {
-        var device = ResolveDevice();
+        var device = GetActiveDevice();
         device.AudioEndpointVolume.NotificationGuid = AppEventContext;
         device.AudioEndpointVolume.Mute = !device.AudioEndpointVolume.Mute;
         return Task.CompletedTask;
@@ -165,7 +185,7 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
 
     public Task<double> GetMasterVolumeAsync(CancellationToken ct = default)
     {
-        var device = ResolveDevice();
+        var device = GetActiveDevice();
         return Task.FromResult((double)device.AudioEndpointVolume.MasterVolumeLevelScalar);
     }
 
@@ -177,7 +197,7 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
 
     public Task<bool> GetMasterMuteAsync(CancellationToken ct = default)
     {
-        var device = ResolveDevice();
+        var device = GetActiveDevice();
         return Task.FromResult(device.AudioEndpointVolume.Mute);
     }
 
@@ -191,12 +211,13 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
     {
         try
         {
-            var device = ResolveDevice();
+            var device = GetActiveDevice();
             return Task.FromResult(Math.Clamp((double)device.AudioMeterInformation.MasterPeakValue, 0, 1));
         }
         catch (Exception ex)
         {
             _logger?.LogDebug(ex, "Endpoint peak failed");
+            InvalidateCachedDevice();
             return Task.FromResult(0.0);
         }
     }
@@ -222,7 +243,7 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
     private IEnumerable<AudioSessionControl> MatchSessions(AppIdentity identity)
     {
         MMDevice device;
-        try { device = ResolveDevice(); }
+        try { device = GetActiveDevice(); }
         catch { yield break; }
 
         var sessions = device.AudioSessionManager.Sessions;
@@ -281,6 +302,16 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
         if (_processCache.TryGetValue(pid, out var cached) && now - cached.CachedAt < ProcessCacheTtl)
             return cached;
 
+        // Opportunistic prune so long-running lighting ticks cannot grow this forever.
+        if (_processCache.Count > 64)
+        {
+            foreach (var (key, value) in _processCache)
+            {
+                if (now - value.CachedAt >= ProcessCacheTtl)
+                    _processCache.TryRemove(key, out _);
+            }
+        }
+
         try
         {
             using var proc = Process.GetProcessById(pid);
@@ -295,12 +326,73 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
         }
     }
 
-    private MMDevice ResolveDevice()
+    /// <summary>
+    /// Returns a cached MMDevice. Callers must NOT dispose it — ownership stays with this service.
+    /// Previously ResolveDevice() allocated a new COM wrapper on every lighting tick (~10 Hz)
+    /// without Dispose, which can fill RAM shortly after startup.
+    /// </summary>
+    private MMDevice GetActiveDevice()
     {
-        if (!_followDefault && !string.IsNullOrEmpty(_explicitDeviceId))
-            return _enumerator.GetDevice(_explicitDeviceId!);
+        ObjectDisposedException.ThrowIf(_disposed, this);
 
-        return _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+        lock (_deviceGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            if (!_followDefault && !string.IsNullOrEmpty(_explicitDeviceId))
+            {
+                if (_cachedDevice is not null &&
+                    string.Equals(_cachedDeviceId, _explicitDeviceId, StringComparison.OrdinalIgnoreCase))
+                    return _cachedDevice;
+
+                InvalidateCachedDevice_NoLock();
+                _cachedDevice = _enumerator.GetDevice(_explicitDeviceId!);
+                _cachedDeviceId = _explicitDeviceId;
+                return _cachedDevice;
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            if (_cachedDevice is not null && now < _nextDefaultRefresh)
+                return _cachedDevice;
+
+            // Re-check default endpoint; only replace the cache when the ID changes.
+            var current = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            try
+            {
+                var id = current.ID;
+                if (_cachedDevice is not null &&
+                    string.Equals(_cachedDeviceId, id, StringComparison.OrdinalIgnoreCase))
+                {
+                    current.Dispose();
+                    _nextDefaultRefresh = now + DefaultDeviceRefreshInterval;
+                    return _cachedDevice;
+                }
+
+                InvalidateCachedDevice_NoLock();
+                _cachedDevice = current;
+                _cachedDeviceId = id;
+                current = null; // ownership transferred
+                _nextDefaultRefresh = now + DefaultDeviceRefreshInterval;
+                return _cachedDevice;
+            }
+            finally
+            {
+                current?.Dispose();
+            }
+        }
+    }
+
+    private void InvalidateCachedDevice()
+    {
+        lock (_deviceGate)
+            InvalidateCachedDevice_NoLock();
+    }
+
+    private void InvalidateCachedDevice_NoLock()
+    {
+        _cachedDevice?.Dispose();
+        _cachedDevice = null;
+        _cachedDeviceId = null;
     }
 
     private static string? SafeGetPath(Process process)
@@ -312,7 +404,17 @@ public sealed class WindowsAudioService : IVolumeSink, IDisposable
     private static bool IsGoXlr(string friendlyName) =>
         friendlyName.Contains("GoXLR", StringComparison.OrdinalIgnoreCase);
 
-    public void Dispose() => _enumerator.Dispose();
+    public void Dispose()
+    {
+        if (_disposed) return;
+        lock (_deviceGate)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            InvalidateCachedDevice_NoLock();
+            _enumerator.Dispose();
+        }
+    }
 
     private readonly record struct CachedProcessInfo(string? Path, string ProcessName, DateTimeOffset CachedAt);
 }

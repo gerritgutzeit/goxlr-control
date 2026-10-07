@@ -16,11 +16,15 @@ public sealed class GoXlrUtilityProvider : IHardwareInputProvider, IHardwareOutp
     private readonly SemaphoreSlim _commandGate = new(1, 1);
     private readonly SemaphoreSlim _publishGate = new(1, 1);
     private readonly object _lifecycleGate = new();
+    private readonly object _pendingStatusGate = new();
     private CancellationTokenSource? _runCts;
     private Task? _runTask;
     private WebSocketStatusClient? _ws;
     private List<HardwareDeviceInfo> _devices = new();
     private DateTimeOffset _nextAutoStartAttempt = DateTimeOffset.MinValue;
+    /// <summary>Latest WS status waiting to publish; intermediate updates are dropped (coalesce).</summary>
+    private JsonNode? _pendingStatus;
+    private int _publishScheduled;
 
     public GoXlrUtilityProvider(ILogger<GoXlrUtilityProvider>? logger = null, bool autoStartDaemon = true)
     {
@@ -187,7 +191,9 @@ public sealed class GoXlrUtilityProvider : IHardwareInputProvider, IHardwareOutp
                 lock (_lifecycleGate)
                     _ws = ws;
                 ws.MessageLogged += (_, msg) => Log(msg);
-                ws.StatusUpdated += (_, s) => _ = PublishStatusAsync(s, isInitial: false, CancellationToken.None);
+                // Coalesce: Utility can emit many lighting/volume patches per second.
+                // Fire-and-forget per patch retained every JsonNode tree and could grow RAM unbounded.
+                ws.StatusUpdated += (_, s) => SchedulePublishStatus(s);
                 var disconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 ws.Disconnected += (_, _) => disconnected.TrySetResult();
 
@@ -264,6 +270,58 @@ public sealed class GoXlrUtilityProvider : IHardwareInputProvider, IHardwareOutp
         }
     }
 
+    private void SchedulePublishStatus(JsonNode status)
+    {
+        lock (_pendingStatusGate)
+            _pendingStatus = status;
+
+        if (Interlocked.CompareExchange(ref _publishScheduled, 1, 0) != 0)
+            return;
+
+        _ = DrainPendingStatusAsync();
+    }
+
+    private async Task DrainPendingStatusAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                JsonNode? status;
+                lock (_pendingStatusGate)
+                {
+                    status = _pendingStatus;
+                    _pendingStatus = null;
+                }
+
+                if (status is null)
+                    break;
+
+                try
+                {
+                    await PublishStatusAsync(status, isInitial: false, CancellationToken.None)
+                        .ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    Log($"Status-Publish Fehler: {ex.Message}");
+                }
+            }
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _publishScheduled, 0);
+        }
+
+        // A patch may have arrived after the last null check but before clearing the flag.
+        var hasPending = false;
+        lock (_pendingStatusGate)
+            hasPending = _pendingStatus is not null;
+
+        if (hasPending && Interlocked.CompareExchange(ref _publishScheduled, 1, 0) == 0)
+            _ = DrainPendingStatusAsync();
+    }
+
     private async Task PublishStatusAsync(JsonNode status, bool isInitial, CancellationToken ct)
     {
         await _publishGate.WaitAsync(ct).ConfigureAwait(false);
@@ -314,6 +372,8 @@ public sealed class GoXlrUtilityProvider : IHardwareInputProvider, IHardwareOutp
         _lastFaders.Clear();
         _lastButtons.Clear();
         _devices = new List<HardwareDeviceInfo>();
+        lock (_pendingStatusGate)
+            _pendingStatus = null;
     }
 
     /// <summary>
