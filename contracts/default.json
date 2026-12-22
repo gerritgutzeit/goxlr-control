@@ -1,0 +1,119 @@
+{
+  "settings": {
+    "schemaVersion": 3,
+    "activeProfileId": "desktop",
+    "followDefaultPlayback": true,
+    "lightingMode": "status",
+    "exclusiveLightingControl": true,
+    "closeToTray": true,
+    "startMinimized": true,
+    "discordMuteChord": "Ctrl+Shift+M",
+    "discordDeafenChord": "Ctrl+Shift+D"
+  },
+  "profiles": [
+    {
+      "id": "desktop",
+      "schemaVersion": 3,
+      "name": "Desktop",
+      "followDefaultPlayback": true,
+      "faders": [
+        {
+          "faderId": "A",
+          "label": "Master",
+          "target": {
+            "kind": "masterVolume"
+          },
+          "min": 0,
+          "max": 1,
+          "curve": "Linear",
+          "deadZone": 0.02,
+          "syncMode": "softTakeover",
+          "accentColour": "2EC4B6"
+        },
+        {
+          "faderId": "B",
+          "label": "App 1",
+          "target": {
+            "kind": "none"
+          },
+          "min": 0,
+          "max": 1,
+          "curve": "Linear",
+          "deadZone": 0.02,
+          "syncMode": "softTakeover",
+          "accentColour": "5B9FD4"
+        },
+        {
+          "faderId": "C",
+          "label": "App 2",
+          "target": {
+            "kind": "none"
+          },
+          "min": 0,
+          "max": 1,
+          "curve": "Linear",
+          "deadZone": 0.02,
+          "syncMode": "softTakeover",
+          "accentColour": "C9A227"
+        },
+        {
+          "faderId": "D",
+          "label": "Musik",
+          "target": {
+            "kind": "none"
+          },
+          "min": 0,
+          "max": 1,
+          "curve": "Linear",
+          "deadZone": 0.02,
+          "syncMode": "softTakeover",
+          "accentColour": "E07A5F"
+        }
+      ],
+      "buttons": [
+        {
+          "buttonId": "Fader1Mute",
+          "onPress": {
+            "type": "toggleMasterMute",
+            "parameters": {}
+          }
+        },
+        {
+          "buttonId": "Fader2Mute",
+          "onPress": {
+            "type": "none",
+            "parameters": {}
+          }
+        },
+        {
+          "buttonId": "Fader3Mute",
+          "onPress": {
+            "type": "none",
+            "parameters": {}
+          }
+        },
+        {
+          "buttonId": "Fader4Mute",
+          "onPress": {
+            "type": "none",
+            "parameters": {}
+          }
+        },
+        {
+          "buttonId": "Bleep",
+          "onPress": {
+            "type": "mediaPlayPause",
+            "parameters": {}
+          }
+        },
+        {
+          "buttonId": "Cough",
+          "onPress": {
+            "type": "discordMute",
+            "parameters": {}
+          }
+        }
+      ]
+    }
+  ]
+}

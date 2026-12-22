@@ -1,0 +1,42 @@
+<Window x:Class="Studio.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="GoXLR Control Studio" Width="1170" Height="775" MinWidth="520" MinHeight="480" WindowStartupLocation="CenterScreen"
+ Background="#0D0E11" Foreground="#F6F6F8" FontFamily="Segoe UI Variable, Segoe UI" FontSize="14" UseLayoutRounding="True" SnapsToDevicePixels="True">
+ <DockPanel Margin="24,16,24,18">
+  <Border DockPanel.Dock="Top" BorderBrush="#2D2E34" BorderThickness="0,0,0,1" Padding="0,0,0,14">
+   <WrapPanel>
+    <StackPanel Orientation="Horizontal" Margin="0,0,28,0" VerticalAlignment="Center">
+     <Path Stroke="#CCFA80" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+           Data="M 2,12 L 2,18 M 9,6 L 9,24 M 16,1 L 16,29 M 23,10 L 23,20" VerticalAlignment="Center" Margin="3,0,13,0"/>
+     <TextBlock Text="GoXLR" FontWeight="Bold" FontSize="22" VerticalAlignment="Center"/>
+     <TextBlock Text=" Studio" FontWeight="Light" FontSize="22" Foreground="#D7D8DD" VerticalAlignment="Center"/>
+    </StackPanel>
+    <ComboBox x:Name="Profiles" Width="154" VerticalAlignment="Center" ToolTip="Aktives Profil" SelectionChanged="SwitchProfile"/>
+    <Button Content="Profile" Click="ProfilesPage"/>
+    <Button Content="Einstellungen" Click="SettingsPage"/>
+    <Button x:Name="Undo" Content="↶  Rückgängig" Click="UndoClick" ToolTip="Strg+Z"/>
+    <Button x:Name="UpdateButton" Visibility="Collapsed" Foreground="#CCFA80" Click="UpdateClick"/>
+   </WrapPanel>
+  </Border>
+  <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Margin="2,4,0,0" TextWrapping="Wrap" Foreground="#EFE5AD" MaxHeight="48"/>
+  <Grid x:Name="Layout" Margin="0,16,0,0">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="348"/></Grid.ColumnDefinitions>
+   <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="0"/></Grid.RowDefinitions>
+   <DockPanel Margin="0,0,16,0">
+    <DockPanel DockPanel.Dock="Top" LastChildFill="True" Margin="3,0,2,14">
+     <TextBlock Text="GoXLR Mini" FontSize="22" FontWeight="SemiBold" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+     <TextBlock x:Name="State" FontSize="13" TextAlignment="Right" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#CCFA80" TextWrapping="Wrap" Text="Verbindung …"/>
+    </DockPanel>
+    <DockPanel DockPanel.Dock="Bottom" Margin="3,8,2,0">
+     <UniformGrid x:Name="Pads" Rows="1" Columns="2" DockPanel.Dock="Right"/>
+     <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="#A7A8B4" VerticalAlignment="Center" Text="Griff · Hardware    /    Leiste · Windows"/>
+    </DockPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <UniformGrid x:Name="Channels" Columns="4" Rows="1" MinHeight="346"/>
+    </ScrollViewer>
+   </DockPanel>
+   <Border x:Name="Detail" Grid.Column="1" Background="#191A1F" CornerRadius="18" BorderBrush="#2A2B31" BorderThickness="1" Padding="18,16,12,16">
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Form" Margin="0,0,7,0"/></ScrollViewer>
+   </Border>
+  </Grid>
+ </DockPanel>
+</Window>

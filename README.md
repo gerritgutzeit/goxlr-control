@@ -4,6 +4,16 @@
 
 # GoXLR Control Studio
 
+## Windows x64 ab Version 0.4.0
+
+[Setup und portable Ausgabe](https://github.com/gerritgutzeit/goxlr-control/releases/latest) · [Einrichtung, Entwicklung und Tests](docs/STUDIO.md)
+
+Der Rust-Controller spricht direkt mit der GoXLR Mini über den TC-Helicon-Treiber. Den WPF-Editor kannst du nach dem Einrichten schließen. **Vor dem Wechsel die GoXLR Utility einschließlich Daemon und die offizielle GoXLR-App beenden.** Die bisherigen Profile werden beim ersten Start in eine getrennte Ablage übernommen.
+
+Beim Start prüft Studio den stabilen GitHub-Kanal. Ein verfügbares Update erscheint im Editor und wird nach Bestätigung installiert. Unter Einstellungen kannst du manuell nach Updates suchen.
+
+## Bisherige Version mit GoXLR Utility
+
 Inoffizielle Windows-Desktop-App, die eine **TC-Helicon GoXLR Mini** über die [GoXLR Utility](https://github.com/GoXLR-on-Linux/goxlr-utility) als programmierbare Control Surface nutzt — Fader, Buttons und Mute-Tasten für System-Audio, Apps und eigene Aktionen.
 
 > Nicht affiliated mit TC-Helicon / Music Tribe oder dem GoXLR Utility Projekt.
@@ -42,13 +52,13 @@ Simulation ohne Hardware: Settings → **Simulated Hardware** aktivieren und App
 
 ## Publish / Release
 
-**Empfohlen (Auto-Update):** Version in der csproj bumpfen, Tag `vX.Y.Z` pushen — GitHub Actions baut Velopack-Setup und Release.
+Ein stabiler Tag `vX.Y.Z` löst den Release-Workflow für den Rust-Controller und den .NET-10-Editor aus.
 
 Lokal:
 
 ```powershell
-.\packaging\publish.ps1
-.\packaging\velopack-pack.ps1
+.\packaging\build-studio.ps1 -Version 0.4.0
+.\packaging\pack-studio.ps1 -Version 0.4.0
 ```
 
 Details: [`docs/planning/release-process.md`](docs/planning/release-process.md).

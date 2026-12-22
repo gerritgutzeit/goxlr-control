@@ -1,0 +1,39 @@
+name: Studio preview
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Check controller
+        working-directory: controller
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Build preview
+        run: ./packaging/build-studio.ps1 -Version 0.4.0-preview.5
+      - name: Test controller and editor in simulation
+        run: |
+          ./tools/test-controller.ps1
+          ./tools/test-editor.ps1
+      - name: Pack without publishing
+        run: |
+          dotnet tool install vpk --tool-path artifacts/vpk --version 1.2.158
+          ./packaging/pack-studio.ps1 -Vpk ./artifacts/vpk/vpk.exe
+          ./tools/test-portable.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-preview
+          path: |
+            artifacts/preview/*Portable.zip
+            artifacts/editor-smoke.png
