@@ -10,6 +10,8 @@
   --orange: #ec421f;
   --blue: #0842bd;
   --line: #c9c8c3;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --press: 160ms;
   font: 450 100%/1.45 Geist, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -20,7 +22,6 @@ body, h1, h2, h3, p, ol { margin: 0 }
 ::selection { color: white; background: var(--blue) }
 .page { width: min(91%, 1600px); margin-inline: auto }
 a { color: inherit; text-underline-offset: .2em }
-a:hover, summary:hover { color: var(--blue) }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 4px }
 header, nav, .brand, .downloads, .downloads a, footer .page {
   display: flex;
@@ -63,7 +64,6 @@ p { font-size: clamp(1rem, 1.44vw, 1.6rem); line-height: 1.42; text-wrap: pretty
   border-radius: 5px;
 }
 .setup svg { width: 1.07em; fill: currentColor }
-.setup:hover { background: var(--blue); color: white }
 .setup:focus-visible { outline-color: var(--blue) }
 .zip { gap: .32em; padding-block: .8em }
 .chapter { border-top: 1px solid; padding-block: clamp(60px, 7vw, 128px) }
@@ -84,35 +84,75 @@ h2 + p { margin-top: 2em; max-width: 30ch; width: 85% }
   padding: clamp(20px, 3vw, 52px) 2%;
 }
 .strip { display: grid; width: 24%; justify-items: center; font-weight: 550 }
-.strip output { font-size: clamp(1.5rem, 3.35vw, 3.6rem); letter-spacing: -.055em }
-.strip input {
+.strip output {
+  font-size: clamp(1.5rem, 3.35vw, 3.6rem);
+  letter-spacing: -.055em;
+  font-variant-numeric: tabular-nums;
+}
+.fader {
+  --thumb: 28px;
+  position: relative;
+  width: min(100%, 88px);
+  height: clamp(170px, 16vw, 260px);
+  margin: 1.4rem 0;
+}
+.fader input {
+  position: absolute;
+  inset: 0;
   writing-mode: vertical-lr;
   direction: rtl;
   appearance: none;
-  height: clamp(150px, 14vw, 240px);
-  width: 46px;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
   color: white;
-  background: linear-gradient(to top, white var(--level), #ffffff45 var(--level)) center / 5px 100% no-repeat;
-  margin: 1.4rem 0;
-  cursor: ns-resize;
+  background: transparent;
+  cursor: grab;
   touch-action: none;
 }
-.strip input::-webkit-slider-thumb {
-  appearance: none;
-  width: 46px;
-  height: 24px;
-  border-radius: 3px;
-  background: linear-gradient(#eee 44%, var(--orange) 44% 56%, #eee 56%);
-  box-shadow: 0 4px 5px #00205788;
+.fader input:active { cursor: grabbing }
+.fader input::-webkit-slider-thumb { appearance: none; width: 100%; height: var(--thumb); background: transparent }
+.fader input::-moz-range-thumb { width: 100%; height: var(--thumb); background: transparent; border: 0 }
+.rail {
+  position: absolute;
+  inset: calc(var(--thumb) / 2) 0;
+  pointer-events: none;
+  background: linear-gradient(to top, white var(--level), #002671 var(--level)) center / 5px 100% no-repeat;
 }
-.strip input::-moz-range-thumb {
-  width: 46px;
-  height: 24px;
-  border: none;
-  border-radius: 3px;
-  background: linear-gradient(#eee 44%, var(--orange) 44% 56%, #eee 56%);
-  box-shadow: 0 4px 5px #00205788;
+.rail::before, .rail::after {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% + 10px) 0 auto;
+  width: 11px;
+  background: linear-gradient(white 1px, transparent 1px) right top / 100% 20%,
+              linear-gradient(white 1px, transparent 1px) right top / 55% 5% repeat-y;
+  box-shadow: 0 1px white;
+  opacity: .42;
 }
+.rail::after { left: calc(50% + 10px); transform: scaleX(-1) }
+/* The carriage follows the native value instantly. Only the grip reacts to pressure. */
+.carriage { height: 100% }
+.grip {
+  display: block;
+  margin: auto;
+  width: min(86%, 54px);
+  height: var(--thumb);
+  position: relative;
+  top: calc(var(--thumb) / -2);
+  border-radius: 4px;
+  background:
+    linear-gradient(transparent 44%, var(--orange) 44% 56%, transparent 56%),
+    linear-gradient(#fff, transparent 30%, #e9e9eb 35% 65%, transparent 70%, #fdfdfd),
+    repeating-linear-gradient(#dadce2 0 1px, #fff 1px 3px);
+  box-shadow: 0 3px #a5b1ca, 0 7px 10px #00164c75;
+}
+.strip:has([aria-pressed=true]) .rail { opacity: .48 }
+.fader:has(input:is(:active, :focus-visible)) .rail { opacity: 1 }
+.fader:has(input:is(:active, :focus-visible)) .rail::before,
+.fader:has(input:is(:active, :focus-visible)) .rail::after { opacity: .95 }
+.fader input:active + .rail .grip { box-shadow: 0 1px #a5b1ca, 0 3px 4px #00164c70 }
 .strip button {
   font: inherit;
   color: inherit;
@@ -123,9 +163,18 @@ h2 + p { margin-top: 2em; max-width: 30ch; width: 85% }
   padding-block: .6em;
   border-radius: 4px;
 }
-.strip button:hover { border-color: white }
+.strip button::before {
+  content: "";
+  display: inline-block;
+  width: .44em;
+  height: .44em;
+  margin-right: .38em;
+  border-radius: 50%;
+  background: #ffffff70;
+  vertical-align: .1em;
+}
+.strip button[aria-pressed=true]::before { background: var(--orange) }
 .strip button[aria-pressed=true] { color: var(--ink); background: white; outline-color: white }
-.strip:has([aria-pressed=true]) input { opacity: .6 }
 ol { padding: 0; list-style: none; counter-reset: step }
 li { counter-increment: step; padding-left: 14%; position: relative }
 li::before { content: counter(step, decimal-leading-zero); color: var(--blue); position: absolute; left: 0 }
@@ -134,13 +183,20 @@ h3, summary, li::before { font-weight: 570; font-size: clamp(1.24rem, 1.9vw, 2re
 li p, details p { margin-top: .75rem; font-size: clamp(1rem, 1.23vw, 1.36rem); max-width: 58ch; overflow-wrap: anywhere }
 summary { display: flex; justify-content: space-between; cursor: pointer; gap: 1em }
 summary::-webkit-details-marker { display: none }
-summary::after { content: "+" }
-details[open] summary::after { content: "−" }
+summary::after {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: .75em;
+  height: .75em;
+  background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat,
+              linear-gradient(currentColor 0 0) center / 2px 100% no-repeat;
+}
+details[open] summary::after { background-size: 100% 2px, 0 0 }
 footer { background: var(--ink); color: white }
 footer .page { flex-wrap: wrap; padding-block: 4em }
 footer .brand { margin-right: auto }
 footer small { width: 100%; color: #c7c7c7; font-weight: 400 }
-footer a:hover { color: white; text-decoration: underline }
 @media (max-width: 960px) {
   .downloads { gap: 1em }
   .setup { padding: .9em 1em }
@@ -179,3 +235,74 @@ footer a:hover { color: white; text-decoration: underline }
   .setup { padding-inline: .75em }
   .strip { font-size: .8rem }
 }
+
+/* Interaction feedback. The value, track and grip position never interpolate. */
+a, summary, dialog button { transition: color var(--press) ease }
+.rail, .rail::before, .rail::after { transition: opacity var(--press) ease }
+.grip { transition: box-shadow var(--press) ease }
+.strip button, .setup {
+  transition: background-color var(--press) ease, color var(--press) ease, border-color var(--press) ease;
+}
+.strip button::before { transition: background-color var(--press) ease }
+@media (hover: hover) and (pointer: fine) {
+  a:hover, summary:hover { color: var(--blue) }
+  footer a:hover { color: white; text-decoration: underline }
+  .setup:hover { background: var(--blue); color: white }
+  .strip button:hover { border-color: white }
+  .strip button[aria-pressed=false]:hover { background-color: #ffffff19 }
+  .fader input:hover:not(:active) + .rail::before,
+  .fader input:hover:not(:active) + .rail::after { opacity: .7 }
+  dialog button:hover { color: #ff987f }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grip { transition: transform var(--press) var(--ease-out), box-shadow var(--press) ease }
+  .fader input:active + .rail .grip { transform: scale(.97) }
+  .strip button, .downloads a, dialog button, .screenshot {
+    transition: transform var(--press) var(--ease-out), background-color var(--press) ease,
+                color var(--press) ease, border-color var(--press) ease;
+  }
+  :is(.strip button, .downloads a, dialog button, .screenshot):active { transform: scale(.97) }
+  @media (hover: hover) and (pointer: fine) {
+    .fader input:hover:not(:active) + .rail .grip { transform: scale(1.05) }
+    nav svg, .zip svg { transition: transform var(--press) var(--ease-out) }
+    nav a:hover svg { transform: translate(15%, -15%) }
+    .zip:hover svg { transform: translateY(18%) }
+  }
+}
+
+/* Keep native dialog focus management and native details semantics. */
+dialog, dialog::backdrop {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out),
+              display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+dialog[open], dialog[open]::backdrop { opacity: 1; transition-duration: 250ms }
+@starting-style {
+  dialog[open], dialog[open]::backdrop { opacity: 0 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog:not([open]) { transform: scale(.96) }
+  @starting-style { dialog[open] { transform: scale(.96) } }
+}
+dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none }
+@supports (height: calc-size(auto, size)) and selector(details::details-content) {
+  details::details-content {
+    overflow: clip;
+    opacity: 0;
+    transition: opacity 160ms ease, content-visibility 160ms allow-discrete;
+  }
+  details[open]::details-content { opacity: 1; transition-duration: 200ms }
+  @media (prefers-reduced-motion: no-preference) {
+    details::details-content {
+      height: 0;
+      transition: height 160ms var(--ease-out), opacity 160ms ease, content-visibility 160ms allow-discrete;
+    }
+    details[open]::details-content { height: calc-size(auto, size); transition-duration: 200ms }
+  }
+}
+:root[data-keyboard] *,
+:root[data-keyboard] *::before,
+:root[data-keyboard] *::after,
+:root[data-keyboard] dialog::backdrop { transition: none }
+:root[data-keyboard] :is(button, a):active { transform: none }
+:root[data-keyboard] details::details-content { transition: none }
