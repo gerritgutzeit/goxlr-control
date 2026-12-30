@@ -3,7 +3,16 @@ name: CI
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - 'site/**'
+      - 'tools/site-test/**'
+      - '.github/workflows/pages.yml'
+      - 'docs/**/*.md'
+      - 'README.md'
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   test:

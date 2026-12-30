@@ -1,12 +1,20 @@
 # GoXLR Control Studio für Windows x64
 
-## Faderansicht ab Preview 5
+[Projektseite](https://gerritgutzeit.github.io/goxlr-control/) · [Downloads](https://github.com/gerritgutzeit/goxlr-control/releases/latest) · [Einrichtung](../README.md#in-betrieb-nehmen)
+
+## Faderansicht
 
 Die Griffe zeigen die Hardwarepositionen. Die farbigen Leisten und großen Prozentwerte zeigen die Windows-Lautstärke. Ein Strich kennzeichnet eine fehlende Lautstärkeangabe. Bei Soft Takeover zeigt der Pfeil die nötige Handbewegung an. Die Glättung betrifft ausschließlich die Darstellung.
 
 Der sichtbare Editor fragt im Ruhezustand nach 60 ms und während der Bewegung nach 16 ms erneut ab. Die tatsächliche Rate hängt von der Antwortzeit des Controllers und der Windows-Zeitplanung ab. Im minimierten Zustand pausieren die Abfragen. [Entwurfsentscheidungen und Fachbegriffe](FADER-DESIGN.md)
 
-Die Vorschau besteht aus dem Rust-Controller und einem Editor für .NET 10 mit WPF. Der Editor beendet sich vollständig beim Schließen. Mit dem Symbol im Infobereich lässt er sich erneut öffnen. Die bisherige Anwendung unter `src/` bleibt unabhängig baubar.
+Seit Version 0.4.0 besteht Studio aus dem Rust-Controller und einem Editor für .NET 10 mit WPF. Der Editor beendet sich vollständig beim Schließen. Mit dem Symbol im Infobereich lässt er sich erneut öffnen. Die bisherige Anwendung unter `src/` bleibt unabhängig baubar.
+
+## Tastenkürzel anlernen
+
+Ab Version 0.4.1 kannst du bei Mute 1–4, Bleep und Cough direkt **Tastenkürzel anlernen** wählen. Klicke dazu im Abschnitt **Drücken**, **Lang drücken** oder **Loslassen** auf den Aufnahmebutton. Drücke die Kombination und kontrolliere die Anzeige. Eine weitere Eingabe ersetzt die Vorschau. **Übernehmen** speichert die Belegung, Esc bricht ab. Windows kann Systemkürzel während der Aufnahme ausführen.
+
+Die Aktion für langes Drücken kommt ab 500 ms beim Loslassen hinzu. Wenn du ausschließlich die lange Geste nutzen möchtest, wähle für **Drücken** und **Loslassen** jeweils **Keine Aktion**.
 
 ## Ausprobieren
 
@@ -18,9 +26,9 @@ Die Vorschau besteht aus dem Rust-Controller und einem Editor für .NET 10 mit W
 
 ## Daten und Rückkehr
 
-Beim ersten normalen Start liest der Controller vorhandene Einstellungen und Profile aus `%APPDATA%\GoXlrControlStudio`. Er speichert die neue Konfiguration in `v4\state.json`. Die bisherigen Dateien bleiben unangetastet. Änderungen an der alten Version nach der ersten Übernahme erscheinen nicht automatisch in der Vorschau. Die Einzelprofile können als JSON exportiert werden.
+Beim ersten normalen Start liest der Controller vorhandene Einstellungen und Profile aus `%APPDATA%\GoXlrControlStudio`. Er speichert die neue Konfiguration in `v4\state.json`. Die bisherigen Dateien bleiben unangetastet. Änderungen an der alten Version nach der ersten Übernahme erscheinen nicht automatisch in Studio. Die Einzelprofile können als JSON exportiert werden.
 
-Für die Rückkehr zur vorherigen Version die Vorschau über das Tray beenden und die vorherige App mit der Utility starten. Die portable Ausgabe übernimmt die bestehende Installation nicht. Bei manueller Änderung des Windows-Autostarts auf den richtigen Programmpfad achten.
+Für die Rückkehr zu Version 0.3.x zuerst Studio über das Symbol im Infobereich beenden und die vorherige App mit der Utility starten. Die portable Ausgabe übernimmt die bestehende Installation nicht. Bei manueller Änderung des Windows-Autostarts auf den richtigen Programmpfad achten.
 
 ## Zuständigkeiten
 
@@ -53,7 +61,7 @@ Der Audiotest verwendet eine eigene Windows-Audiositzung mit zufälliger GUID. D
 
 Für Gerätetests in einer Konsole `cargo run --manifest-path controller/Cargo.toml -- --monitor` nutzen. Nach dem Öffnen alle vier Fader bewegen und sechs Tasten betätigen. Der Monitor sendet keine Lautstärke- oder Lichtbefehle. `--probe-led` ändert die Beleuchtung für drei Sekunden und setzt anschließend Profilfarben. Die ursprüngliche Beleuchtung wird dabei nicht ausgelesen.
 
-## Vor einer stabilen Veröffentlichung
+## Offene Hardware- und Langzeittests
 
 Die Prüfung am angeschlossenen Mini belegt direkte Eingaben, das Testmuster und die Rückkehr zu Profilfarben. Die Eingangserfassung und der isolierte Windows-Audiotest sind getrennte Nachweise. Für die vollständige Abnahme fehlen insbesondere folgende Prüfungen.
 
