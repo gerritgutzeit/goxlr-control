@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Input;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -13,6 +14,11 @@ public partial class MainWindow
         try
         {
             if (config == null) throw new InvalidOperationException(State.Text);
+            if (Shortcut(Key.M, ModifierKeys.Control | ModifierKeys.Shift) != "Ctrl+Shift+M"
+                || Shortcut(Key.D2, ModifierKeys.Alt) != "Alt+2"
+                || Shortcut(Key.F24, ModifierKeys.None) != "F24"
+                || Shortcut(Key.LeftCtrl, ModifierKeys.Control) != null)
+                throw new InvalidOperationException("Shortcut capture failed");
             var original = Profile.Faders[0].Label;
             Change(c => c.Current.Faders[0].Label = "Smoke");
             while (busy) await Task.Delay(20);

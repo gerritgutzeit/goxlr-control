@@ -202,7 +202,19 @@ public partial class MainWindow
                 if (k == 0) x.OnPress = action; else if (k == 1) x.OnLongPress = action; else x.OnRelease = action;
             });
             var a = Get(b) ?? new();
-            Choice(new[] { "Drücken", "Lang drücken · ab 500 ms", "Loslassen" }[j], names, (int)a.Type, n => Edit(x => { x.Type = (ActionType)n; x.Parameters.Clear(); }));
+            var gesture = new[] { "Drücken", "Lang drücken · ab 500 ms", "Loslassen" }[j];
+            void Learn()
+            {
+                if (RecordShortcut($"{(i < 4 ? $"Mute {i + 1}" : b.ButtonId)} · {gesture}") is { } chord)
+                    Edit(x =>
+                    {
+                        x.Type = ActionType.SendShortcut;
+                        x.Parameters.Clear();
+                        x.Parameters["chord"] = chord;
+                    });
+            }
+            Choice(gesture, names, (int)a.Type, n => Edit(x => { x.Type = (ActionType)n; x.Parameters.Clear(); }));
+            Add(Btn(a.Type == ActionType.SendShortcut ? "Tastenkürzel neu aufnehmen…" : "Tastenkürzel anlernen…", Learn));
             void Param(string key, string title) => TextField(title, a.Parameters.GetValueOrDefault(key), t => Edit(x => x.Parameters[key] = t));
             switch (a.Type)
             {
