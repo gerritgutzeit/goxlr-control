@@ -52,7 +52,9 @@ nav svg, .zip svg {
 .art { width: 100%; height: auto; display: block }
 h1, h2 { font-weight: 625; line-height: .91; letter-spacing: -.059em; margin-left: -.052em }
 h1 { font-size: min(9.65vw, 170px) }
-h1 span { color: var(--orange) }
+h1 > span { display: block; overflow: clip; padding-inline: .08em; margin-inline: -.08em }
+h1 > span > span { display: block }
+h1 > span > span > span { color: var(--orange) }
 p { font-size: clamp(1rem, 1.44vw, 1.6rem); line-height: 1.42; text-wrap: pretty }
 .intro p { width: 84%; max-width: 35ch }
 .downloads { gap: 1.7em }
@@ -306,3 +308,45 @@ dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none }
 :root[data-keyboard] dialog::backdrop { transition: none }
 :root[data-keyboard] :is(button, a):active { transform: none }
 :root[data-keyboard] details::details-content { transition: none }
+
+/* The title and photo share a single entrance. The links never move. */
+@keyframes headline-in {
+  from { transform: translateY(105%) }
+}
+@keyframes open-print {
+  from { clip-path: polygon(0 0, 0 0, -50% 100%, 0 100%) }
+  to { clip-path: polygon(0 0, 150% 0, 100% 100%, 0 100%) }
+}
+@keyframes fade-in {
+  from { opacity: 0 }
+}
+@keyframes instruction-in {
+  from { opacity: 0; transform: translateY(10px) }
+}
+@keyframes light-check {
+  from { mask-position: 0 0; opacity: 1 }
+  to { mask-position: 0 100%; opacity: 1 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  h1 > span > span { animation: headline-in 600ms var(--ease-out) backwards }
+  h1 > span:nth-child(2) > span { animation-delay: 120ms; animation-duration: 540ms }
+  h1 > span:nth-child(3) > span { animation-delay: 200ms; animation-duration: 500ms }
+  .art { animation: open-print 700ms var(--ease-out) backwards }
+
+  /* The light travels up the printed ticks only, never across the value or grip. */
+  .mixer.play .strip:nth-of-type(2) { --beat: 100ms }
+  .mixer.play .strip:nth-of-type(3) { --beat: 175ms }
+  .mixer.play .strip:nth-of-type(4) { --beat: 225ms }
+  .mixer.play .rail::before, .mixer.play .rail::after {
+    mask-image: linear-gradient(rgb(0 0 0 / 42%) 0% 32%, black 50%, rgb(0 0 0 / 42%) 68% 100%);
+    mask-size: 100% 400%;
+    animation: light-check 600ms ease var(--beat, 0ms) both;
+  }
+  #einrichtung ol.play li { animation: instruction-in 500ms var(--ease-out) backwards }
+  #einrichtung ol.play li:nth-child(2) { animation-delay: 100ms }
+  #einrichtung ol.play li:nth-child(3) { animation-delay: 175ms }
+  #einrichtung ol.play li:nth-child(4) { animation-delay: 225ms }
+}
+@media (prefers-reduced-motion: reduce) {
+  h1, .art { animation: fade-in 200ms ease }
+}

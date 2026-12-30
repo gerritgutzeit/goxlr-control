@@ -23,6 +23,14 @@ try {
   assert(await page.evaluate(() => [...document.fonts].some(font => font.family === 'Geist' && font.status === 'loaded')))
   assert.equal(await page.locator('h1').count(), 1)
   assert.equal(await page.getByRole('slider').count(), 4)
+  const mixer = page.locator('.mixer')
+  // Hold the first light pass mid-flight, then interrupt it like a visitor.
+  const pause = await page.addStyleTag({ content: '.rail::before, .rail::after { animation-play-state: paused !important }' })
+  await mixer.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  await page.waitForSelector('.mixer.play', { timeout: 3000 })
+  await mixer.click({ position: { x: 5, y: 5 } })
+  assert.equal(await mixer.evaluate(el => el.classList.contains('play')), false)
+  await pause.evaluate(el => el.remove())
   for (const width of [320, 390, 768, 801, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width)
@@ -77,6 +85,10 @@ try {
   assert(!await page.locator('dialog').isVisible())
   await page.locator('summary').first().press('Enter')
   assert(await page.locator('details p').first().isVisible())
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await mixer.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  assert(await page.evaluate(() => document.getAnimations().every(a => a.animationName === 'fade-in')))
   assert.deepEqual(failures, [])
   console.log('Layout, anchors, images, demo, dialog and FAQ passed.')
 } finally {

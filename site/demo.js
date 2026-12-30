@@ -52,3 +52,28 @@ for (const [name, level] of Object.entries(levels)) {
   render()
   template.before(channel)
 }
+
+// Enhance visible content once. Without JS or IntersectionObserver it stays readable.
+if ('IntersectionObserver' in window) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  function playOnce(section, threshold) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= threshold)) return
+      observer.disconnect()
+      if (reduced.matches || document.documentElement.hasAttribute('data-keyboard')) return
+      section.classList.add('play')
+      const animations = section.getAnimations({ subtree: true })
+      Promise.allSettled(animations.map(animation => animation.finished))
+        .then(() => section.classList.remove('play'))
+    }, { threshold })
+    const interrupt = () => {
+      observer.disconnect()
+      section.classList.remove('play')
+    }
+    section.addEventListener('pointerdown', interrupt, { once: true })
+    section.addEventListener('focusin', interrupt, { once: true })
+    observer.observe(section)
+  }
+  playOnce(document.querySelector('.mixer'), .5)
+  playOnce(document.querySelector('#einrichtung ol'), 0)
+}
