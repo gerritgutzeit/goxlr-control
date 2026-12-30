@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoXLR Control Studio – Windows-Audio mit der GoXLR Mini steuern</title>
+  <meta name="description" content="Mit der GoXLR Mini Apps einzeln regeln, Hotkeys auslösen und Profile wechseln. Open Source für Windows 10 und 11 x64. Läuft ohne GoXLR Utility.">
+  <meta property="og:title" content="GoXLR Control Studio">
+  <meta property="og:description" content="Vier Fader für deinen Windows-Mix. Sechs Tasten für deine Shortcuts.">
+  <meta property="og:image" content="https://gerritgutzeit.github.io/goxlr-control/cover.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <header id="start" class="page">
+    <a class="brand" href="#start"><img src="mark.svg" alt="" width="34" height="31">Control Studio</a>
+    <nav aria-label="Hauptnavigation">
+      <a href="#demo">Demo</a>
+      <a href="#einrichtung">Einrichtung</a>
+      <a href="https://github.com/gerritgutzeit/goxlr-control">GitHub <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 14 14 2M3 2h11v11"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="page split hero" aria-label="GoXLR Control Studio">
+      <div class="intro">
+        <h1>GoXLR<br>Control<br>Studio<span>.</span></h1>
+        <p>Steuere die Lautstärke einzelner Apps und löse Hotkeys mit deiner GoXLR Mini aus. Direkt unter Windows, ohne GoXLR Utility.</p>
+        <div class="downloads">
+          <a class="setup" href="https://github.com/gerritgutzeit/goxlr-control/releases/latest/download/GoXlrControlStudio-win-Setup.exe">
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M0 0h9.4v9.4H0zM10.6 0H20v9.4h-9.4zM0 10.6h9.4V20H0zM10.6 10.6H20V20h-9.4z"/></svg>Für Windows laden</a>
+          <a class="zip" href="https://github.com/gerritgutzeit/goxlr-control/releases/latest/download/GoXlrControlStudio-win-Portable.zip">Portable ZIP <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1v13m-6-6 6 6 6-6"/></svg></a>
+        </div>
+      </div>
+      <img class="art" src="faders.webp" width="1800" height="1800" fetchpriority="high" alt="Vier silberne Fader mit oranger Markierung auf kobaltblauem Grund, als 3D-Illustration">
+    </section>
+    <section class="page split chapter" id="demo">
+      <div>
+        <h2>Dein Mix.<br>Vier Fader.</h2>
+        <p>Die Musik etwas leiser, den Sprachchat lauter. Ordne im Studio jedem Fader eine App oder die Gesamtlautstärke zu.</p>
+        <p class="note">Probiere die Fader und Mute-Tasten hier aus. Die Demo verändert keinen Ton auf deinem Gerät.</p>
+        <a class="screenshot" href="editor.png">Studio-Screenshot ansehen</a>
+      </div>
+      <div class="mixer" role="group" aria-label="Interaktive Demo">
+        <noscript>Für die interaktive Demo ist JavaScript erforderlich.</noscript>
+        <template id="channel">
+          <div class="strip">
+            <label></label>
+            <output></output>
+            <input type="range" min="0" max="100">
+            <button type="button" aria-pressed="false">Mute</button>
+          </div>
+        </template>
+      </div>
+    </section>
+    <section class="page split chapter" id="einrichtung">
+      <h2>Einrichten<br>und loslegen.</h2>
+      <ol>
+        <li><h3>Mini anschließen</h3>
+          <p>Du brauchst Windows 10 oder 11 (x64) und den TC-Helicon-Treiber. Beende die offizielle GoXLR-App und die GoXLR Utility inklusive Daemon. Verbinde eine GoXLR Mini per USB.</p></li>
+        <li><h3>Studio starten</h3>
+          <p>Installiere das <a href="https://github.com/gerritgutzeit/goxlr-control/releases/latest/download/GoXlrControlStudio-win-Setup.exe">Windows-Setup</a> oder entpacke das ZIP und öffne <b>GoXlrControlStudio.exe</b>. Beim Verbinden kann der Ton kurz aussetzen. Dein Audio-Routing bleibt erhalten.</p></li>
+        <li><h3>Tasten belegen</h3>
+          <p>Wähle eine Mute-Taste und klicke auf „Tastenkürzel anlernen“. Drücke deine Kombination und bestätige mit „Übernehmen“. Auch langes Drücken und Loslassen lassen sich separat belegen.</p></li>
+        <li><h3>Editor schließen</h3>
+          <p>Das Profil bleibt lokal gespeichert. Der Controller läuft im Hintergrund weiter. Über das Symbol im Infobereich öffnest du den Editor wieder.</p></li>
+      </ol>
+    </section>
+    <section class="page split chapter" aria-labelledby="questions">
+      <h2 id="questions">Fragen</h2>
+      <div>
+        <details><summary>Warum reagiert ein Fader erst später?</summary>
+          <p>Soft Takeover verhindert Lautstärkesprünge. Bewege den Fader bis zur aktuellen Windows-Lautstärke. Blau heißt nach oben, Orange nach unten. Danach regelst du wie gewohnt.</p></details>
+        <details><summary>Kann ich Studio ohne Mini testen?</summary>
+          <p>Ja. Öffne PowerShell im entpackten Ordner und starte <code>.\GoXlrControlStudio.exe --simulate</code>. Die Simulation verwendet ein separates Profil und sendet weder Lautstärkeänderungen noch Hotkeys.</p></details>
+        <details><summary>Was passiert mit meinen alten Profilen?</summary>
+          <p>Beim ersten regulären Start übernimmt Studio die bisherigen Profile in eine eigene Ablage. Die Originaldateien bleiben erhalten. Einzelne Profile kannst du als JSON exportieren.</p></details>
+        <details><summary>Wie bekomme ich Updates?</summary>
+          <p>Die installierte Version prüft beim Start auf Updates. Du bestätigst die Installation im Editor. Unter Einstellungen kannst du auch manuell suchen. Alle Downloads findest du in den <a href="https://github.com/gerritgutzeit/goxlr-control/releases">GitHub Releases</a>.</p></details>
+      </div>
+    </section>
+  </main>
+  <dialog aria-label="Studio-Editor">
+    <form method="dialog"><button>Schließen</button></form>
+    <img src="editor.png" loading="lazy" alt="Studio in der Simulation mit vier Fadern, Lautstärkeanzeigen und den Einstellungen für Fader D">
+  </dialog>
+  <footer>
+    <div class="page">
+      <a class="brand" href="#start"><img src="mark.svg" width="34" height="31" alt="">Control Studio</a>
+      <a href="https://github.com/gerritgutzeit/goxlr-control/blob/main/docs/STUDIO.md">Dokumentation</a>
+      <a href="https://github.com/gerritgutzeit/goxlr-control/issues">Fehler melden</a>
+      <a href="https://github.com/gerritgutzeit/goxlr-control/blob/main/LICENSE">MIT-Lizenz</a>
+      <small>Unabhängiges Open-Source-Projekt. Keine Verbindung zu TC-Helicon oder Music Tribe.</small>
+    </div>
+  </footer>
+</body>
+</html>

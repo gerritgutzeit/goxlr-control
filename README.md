@@ -1,81 +1,55 @@
-<p align="center">
-  <img src="docs/assets/header.png" alt="GoXLR Control Studio — Turn your GoXLR Mini into a powerful control surface for Windows." width="100%"/>
-</p>
+[![GoXLR Control Studio](site/cover.png)](https://gerritgutzeit.github.io/goxlr-control/)
 
 # GoXLR Control Studio
 
-## Windows x64 ab Version 0.4.0
+Mit deiner **GoXLR Mini** regelst du Musik, Sprachchat, Spiel und Windows-Lautstärke unabhängig voneinander. Die sechs Hardwaretasten lassen sich mit eigenen Hotkeys, Medienbefehlen und Profilwechseln belegen. Studio verbindet sich direkt über den TC-Helicon-Treiber. Die GoXLR Utility wird seit Version 0.4.0 nicht mehr benötigt.
 
-[Setup und portable Ausgabe](https://github.com/gerritgutzeit/goxlr-control/releases/latest) · [Einrichtung, Entwicklung und Tests](docs/STUDIO.md)
+**[Für Windows laden](https://github.com/gerritgutzeit/goxlr-control/releases/latest/download/GoXlrControlStudio-win-Setup.exe)** · [Portable ZIP](https://github.com/gerritgutzeit/goxlr-control/releases/latest/download/GoXlrControlStudio-win-Portable.zip) · [Interaktive Demo](https://gerritgutzeit.github.io/goxlr-control/#demo) · [Releases](https://github.com/gerritgutzeit/goxlr-control/releases)
 
-Der Rust-Controller spricht direkt mit der GoXLR Mini über den TC-Helicon-Treiber. Den WPF-Editor kannst du nach dem Einrichten schließen. **Vor dem Wechsel die GoXLR Utility einschließlich Daemon und die offizielle GoXLR-App beenden.** Die bisherigen Profile werden beim ersten Start in eine getrennte Ablage übernommen.
+## In Betrieb nehmen
 
-Beim Start prüft Studio den stabilen GitHub-Kanal. Ein verfügbares Update erscheint im Editor und wird nach Bestätigung installiert. Unter Einstellungen kannst du manuell nach Updates suchen.
+Du brauchst Windows 10 oder 11 (x64), eine GoXLR Mini und den offiziellen TC-Helicon-Treiber.
 
-## Bisherige Version mit GoXLR Utility
+1. Beende die offizielle GoXLR-App, die GoXLR Utility samt Daemon und gegebenenfalls die bisherige Studio-Version.
+2. Schließe die Mini an. Installiere das Setup oder entpacke das ZIP und starte `GoXlrControlStudio.exe`. Beim USB-Verbindungsaufbau kann der Ton kurz aussetzen. Studio stellt die LEDs ein und lässt das Audio-Routing unverändert.
+3. Wähle im Editor einen Fader und weise ihm eine App oder die Windows-Lautstärke zu. Bei **Soft Takeover** zeigt die LED, in welche Richtung du den Fader zum aktuellen Wert bewegen musst. Blau bedeutet nach oben, Orange nach unten.
+4. Wähle eine Mute-Taste und klicke auf **Tastenkürzel anlernen**. Drücke die Tastenkombination und bestätige mit **Übernehmen**. Du kannst Drücken, langes Drücken und Loslassen getrennt belegen.
 
-Inoffizielle Windows-Desktop-App, die eine **TC-Helicon GoXLR Mini** über die [GoXLR Utility](https://github.com/GoXLR-on-Linux/goxlr-utility) als programmierbare Control Surface nutzt — Fader, Buttons und Mute-Tasten für System-Audio, Apps und eigene Aktionen.
+![Editor in der Simulation mit vier Lautstärkereglern und den Einstellungen für Fader D](site/editor.png)
 
-> Nicht affiliated mit TC-Helicon / Music Tribe oder dem GoXLR Utility Projekt.
+Der Controller läuft nach dem Schließen des Editors im Hintergrund. Über das Symbol im Infobereich kommst du zurück. Die installierte Version prüft beim Start auf Updates und installiert sie nach Bestätigung. Eine manuelle Suche findest du unter **Einstellungen**.
 
-## Was es tut
+## Profile und Simulation
 
-- Fader steuern Windows-Master- und Anwendungs-Lautstärke
-- Buttons lösen Mute, Media-Keys, Shortcuts (z. B. Discord Mute/Deafen) aus
-- LED-Feedback am Gerät (Status / Peak-Proxy, optional exklusiv)
-- Profile lokal speichern; Auto-Update über Velopack (GitHub Releases)
-- **Kein** Audio-Routing über die GoXLR erforderlich
+Studio übernimmt beim ersten regulären Start bestehende Profile in `%APPDATA%\GoXlrControlStudio\v4\state.json`. Die bisherigen Dateien bleiben erhalten. Während einer Editorsitzung kannst du Profiländerungen mit Strg+Z zurücknehmen.
 
-## Voraussetzungen
+Zum Ausprobieren ohne Hardware starte in PowerShell im entpackten Ordner `.\GoXlrControlStudio.exe --simulate`. Die Simulation hat eine eigene Ablage, liest Windows-Audiositzungen und sendet weder Lautstärkeänderungen noch Hotkeys.
 
-1. Windows 10/11 x64
-2. Offizielle GoXLR-Treiber (bereits vorhanden, wenn Official App je installiert war)
-3. [GoXLR Utility 1.2.4+](https://github.com/GoXLR-on-Linux/goxlr-utility/releases) — **nicht** parallel zur Official App  
-   Die App kann die Utility selbst installieren (winget → GitHub-Installer) und den Daemon automatisch starten. Die Utility-UI musst du nicht manuell öffnen.
-4. .NET 8 (bei self-contained Build / Setup.exe nicht nötig)
+## Entwicklung
 
-## Installation (Release)
+| Bereich | Einstieg |
+| --- | --- |
+| [Controller](controller/) | Rust, USB, Windows Core Audio, Tasten und LEDs |
+| [Editor](editor/) | .NET 10 und WPF |
+| [Website](site/) | Statisches HTML, CSS und JavaScript auf GitHub Pages |
+| [Vorgängerversion](src/) | .NET 8 und GoXLR Utility, mit Referenztests |
 
-1. Neueste **Setup.exe** von [Releases](https://github.com/gerritgutzeit/goxlr-control/releases) laden (`GoXlrControlStudio-win-Setup.exe`)
-2. Installieren — Updates erscheinen danach in der App als **Update**-Button
-
-## Schnellstart (Entwicklung)
+Für den aktuellen Build benötigst du Rust für Windows MSVC, die Visual Studio C++ Build Tools, das Windows SDK, PowerShell 7 und das .NET 10 SDK. Die Referenztests benötigen zusätzlich .NET 8.
 
 ```powershell
-dotnet build GoXlrControl.sln
-dotnet test GoXlrControl.sln
-dotnet run --project tools/GoXlrControl.DiagHost
-dotnet run --project src/GoXlrControl.App
+cargo test --manifest-path controller/Cargo.toml --locked
+dotnet test GoXlrControl.sln -c Release
+./packaging/build-studio.ps1
+./tools/test-controller.ps1
+./tools/test-editor.ps1
 ```
 
-Simulation ohne Hardware: Settings → **Simulated Hardware** aktivieren und App neu starten. DiagHost fragt beim Start nach Simulation.
+[Architektur, Hardwaretests und Rückkehr zur vorherigen Version](docs/STUDIO.md) · [Stabile Releases mit Velopack](docs/planning/release-process.md)
 
-## Publish / Release
+Die [Website-CI](.github/workflows/pages.yml) prüft Layout und Interaktionen in Chrome. Änderungen an der Website auf `main` veröffentlichen nach erfolgreichem Test ausschließlich `site/`. Zum lokalen Test mit Node.js und Chrome im Ordner `tools/site-test` zuerst `npm ci` und dann `npm test` ausführen.
 
-Ein stabiler Tag `vX.Y.Z` löst den Release-Workflow für den Rust-Controller und den .NET-10-Editor aus.
+## Lizenz und Credits
 
-Lokal:
+Unabhängiges Projekt ohne Verbindung zu TC-Helicon oder Music Tribe. Der Controller nutzt die USB-Bibliothek aus [GoXLR Utility](https://github.com/GoXLR-on-Linux/goxlr-utility). Die App wird mit deren Lizenztext ausgeliefert.
 
-```powershell
-.\packaging\build-studio.ps1 -Version 0.4.0
-.\packaging\pack-studio.ps1 -Version 0.4.0
-```
-
-Details: [`docs/planning/release-process.md`](docs/planning/release-process.md).
-
-Legacy ohne Updater: Inno Setup 6 mit `packaging/GoXlrControlStudio.iss`.
-
-## Bekannte Einschränkungen
-
-- GoXLR Utility und offizielle GoXLR App schließen sich gegenseitig aus.
-- Fader liefern Channel-Volumen (0–255), keine Rohachsen.
-- Discord Mute/Deafen = `IDiscordIntegration` FALLBACK (Shortcut); bestätigter State nur nach Discord-Approval (HYBRID/NATIVE).
-- Lighting / OBS / Auto-Profile-Switch sind Post-MVP.
-
-## Dokumentation
-
-Siehe [`docs/`](docs/) — Architektur, Forschung, MVP, Tests (Deutsch).
-
-## Lizenz
-
-Siehe `LICENSE` (MIT).
+[Projektlizenz (MIT)](LICENSE) · [Geist (SIL Open Font License)](site/geist-license.txt)

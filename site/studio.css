@@ -1,0 +1,181 @@
+@font-face {
+  font-family: Geist;
+  src: url(geist.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --ink: #131313;
+  --paper: #faf9f6;
+  --orange: #ec421f;
+  --blue: #0842bd;
+  --line: #c9c8c3;
+  font: 450 100%/1.45 Geist, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  letter-spacing: -.025em;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, ol { margin: 0 }
+::selection { color: white; background: var(--blue) }
+.page { width: min(91%, 1600px); margin-inline: auto }
+a { color: inherit; text-underline-offset: .2em }
+a:hover, summary:hover { color: var(--blue) }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px }
+header, nav, .brand, .downloads, .downloads a, footer .page {
+  display: flex;
+  align-items: center;
+}
+header, nav, footer, .downloads { font-weight: 550 }
+header, footer, .downloads { font-size: clamp(.94rem, 1.18vw, 1.25rem) }
+header a, footer a, .downloads a { text-decoration: none }
+header {
+  justify-content: space-between;
+  height: clamp(80px, 7vw, 120px);
+  border-bottom: 1px solid;
+}
+.brand { gap: .44em; font-size: 1.4em; font-weight: 680; letter-spacing: -.06em }
+.brand img { width: 1.55em; height: auto }
+nav, footer .page { gap: 3vw }
+nav svg, .zip svg {
+  width: .84em;
+  height: .84em;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  margin-left: .14em;
+}
+.split { display: grid; grid-template-columns: 46% 54% }
+.hero { padding-block: min(3.35vw, 58px) min(5vw, 90px); align-items: center }
+.intro { display: flex; flex-direction: column; align-items: flex-start; gap: min(2.6vw, 46px) }
+.art { width: 100%; height: auto; display: block }
+h1, h2 { font-weight: 625; line-height: .91; letter-spacing: -.059em; margin-left: -.052em }
+h1 { font-size: min(9.65vw, 170px) }
+h1 span { color: var(--orange) }
+p { font-size: clamp(1rem, 1.44vw, 1.6rem); line-height: 1.42; text-wrap: pretty }
+.intro p { width: 84%; max-width: 35ch }
+.downloads { gap: 1.7em }
+.setup {
+  background: var(--ink);
+  color: white;
+  padding: 1em 1.42em;
+  gap: .75em;
+  border-radius: 5px;
+}
+.setup svg { width: 1.07em; fill: currentColor }
+.setup:hover { background: var(--blue); color: white }
+.setup:focus-visible { outline-color: var(--blue) }
+.zip { gap: .32em; padding-block: .8em }
+.chapter { border-top: 1px solid; padding-block: clamp(60px, 7vw, 128px) }
+h2 { font-size: min(5.8vw, 102px); line-height: .97 }
+.screenshot { display: inline-block; margin-top: 1.4em; font-weight: 600 }
+dialog { padding: 0; border: 0; background: var(--ink); color: white; max-width: 95vw }
+dialog::backdrop { background: #000b }
+dialog form { text-align: right }
+dialog button { font: inherit; background: none; color: white; border: 0; padding: .8em; cursor: pointer; outline-offset: -4px }
+dialog img { display: block; max-width: 100%; max-height: 78vh }
+h2 + p { margin-top: 2em; max-width: 30ch; width: 85% }
+.note { margin-top: 1.5em; max-width: 34ch; width: 86%; font-size: 1em; color: #585857 }
+.mixer {
+  background: var(--blue);
+  color: white;
+  display: flex;
+  justify-content: space-around;
+  padding: clamp(20px, 3vw, 52px) 2%;
+}
+.strip { display: grid; width: 24%; justify-items: center; font-weight: 550 }
+.strip output { font-size: clamp(1.5rem, 3.35vw, 3.6rem); letter-spacing: -.055em }
+.strip input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  appearance: none;
+  height: clamp(150px, 14vw, 240px);
+  width: 46px;
+  color: white;
+  background: linear-gradient(to top, white var(--level), #ffffff45 var(--level)) center / 5px 100% no-repeat;
+  margin: 1.4rem 0;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.strip input::-webkit-slider-thumb {
+  appearance: none;
+  width: 46px;
+  height: 24px;
+  border-radius: 3px;
+  background: linear-gradient(#eee 44%, var(--orange) 44% 56%, #eee 56%);
+  box-shadow: 0 4px 5px #00205788;
+}
+.strip input::-moz-range-thumb {
+  width: 46px;
+  height: 24px;
+  border: none;
+  border-radius: 3px;
+  background: linear-gradient(#eee 44%, var(--orange) 44% 56%, #eee 56%);
+  box-shadow: 0 4px 5px #00205788;
+}
+.strip button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid #ffffff99;
+  width: min(90%, 88px);
+  padding-block: .6em;
+  border-radius: 4px;
+}
+.strip button:hover { border-color: white }
+.strip button[aria-pressed=true] { color: var(--ink); background: white; outline-color: white }
+.strip:has([aria-pressed=true]) input { opacity: .6 }
+ol { padding: 0; list-style: none; counter-reset: step }
+li { counter-increment: step; padding-left: 14%; position: relative }
+li::before { content: counter(step, decimal-leading-zero); color: var(--blue); position: absolute; left: 0 }
+li + li, details + details { border-top: 1px solid var(--line); padding-top: 1.45rem; margin-top: 1.45rem }
+h3, summary, li::before { font-weight: 570; font-size: clamp(1.24rem, 1.9vw, 2rem); line-height: 1.18; letter-spacing: -.045em }
+li p, details p { margin-top: .75rem; font-size: clamp(1rem, 1.23vw, 1.36rem); max-width: 58ch; overflow-wrap: anywhere }
+summary { display: flex; justify-content: space-between; cursor: pointer; gap: 1em }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+" }
+details[open] summary::after { content: "−" }
+footer { background: var(--ink); color: white }
+footer .page { flex-wrap: wrap; padding-block: 4em }
+footer .brand { margin-right: auto }
+footer small { width: 100%; color: #c7c7c7; font-weight: 400 }
+footer a:hover { color: white; text-decoration: underline }
+@media (max-width: 960px) {
+  .downloads { gap: 1em }
+  .setup { padding: .9em 1em }
+  .hero { padding-block: 5vw }
+  .intro p { width: 92% }
+}
+@media (max-width: 800px) {
+  .split { grid-template-columns: 1fr; gap: 2.3rem }
+  .page { width: 89% }
+  header { height: 72px }
+  nav { gap: 4vw }
+  .intro { gap: 1.6rem }
+  .hero { padding-block: 9vw }
+  h1 { font-size: min(22.9vw, 130px) }
+  h2 { font-size: min(13.45vw, 84px) }
+  .intro p, h2 + p, .note { width: 100%; max-width: 46ch }
+  .intro p { font-size: clamp(1.07rem, 3.6vw, 1.4rem) }
+  h2 + p { margin-top: 1.5rem }
+  .mixer { padding-block: 2rem }
+  .strip { font-size: .9rem }
+  .strip output { font-size: 5.9vw }
+  footer .page { gap: 1.6rem 1rem; font-size: .88rem }
+  footer .brand { width: 100% }
+}
+@media (max-width: 560px) {
+  header .brand { font-size: 0 }
+  header .brand img { width: 34px }
+  header { font-size: .9rem }
+  nav { gap: 5vw }
+  .downloads { font-size: clamp(.8rem, 3.65vw, 1rem); gap: 1.35em }
+  .setup { padding: 1.1em }
+  .strip output { font-size: 1.4rem }
+}
+@media (max-width: 365px) {
+  .downloads { gap: .7em }
+  .setup { padding-inline: .75em }
+  .strip { font-size: .8rem }
+}
